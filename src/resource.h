@@ -1,8 +1,8 @@
 #pragma once
 
 #define RBC_VERSION_MAJOR 0
-#define RBC_VERSION_MINOR 3
-#define RBC_VERSION_STR "0.3"
+#define RBC_VERSION_MINOR 4
+#define RBC_VERSION_STR "0.4"
 
 #define IDD_CONFIG 100
 
@@ -14,6 +14,10 @@
 #define IDC_LBL_RANGE 1105
 #define IDC_UNBUFFERED 1106
 #define IDC_HINT_MT 1107
+#define IDC_DATAONLY 1108
+#define IDC_HINT_DATA 1109
+#define IDC_DETAILLOG 1110
+#define IDC_HINT_LOG 1111
 
 #define IDC_GRP_EXTRA 1200
 #define IDC_LBL_CONFLICT 1201

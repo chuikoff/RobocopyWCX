@@ -26,6 +26,8 @@ void Fill(HWND hwnd, const Settings& settings) {
     SetDlgItemInt(hwnd, IDC_RETRIES, static_cast<UINT>(settings.retries), FALSE);
     SetDlgItemInt(hwnd, IDC_PAUSE, static_cast<UINT>(settings.waitSec), FALSE);
     CheckDlgButton(hwnd, IDC_RESTARTABLE, settings.restartable ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hwnd, IDC_DATAONLY, settings.dataOnly ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(hwnd, IDC_DETAILLOG, settings.detailLog ? BST_CHECKED : BST_UNCHECKED);
     ApplyProfileThreads(hwnd);
     if (settings.profile == Profile::Custom) SetDlgItemInt(hwnd, IDC_THREADS, static_cast<UINT>(settings.threads), FALSE);
 }
@@ -48,16 +50,22 @@ INT_PTR CALLBACK DlgProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM) {
         SetText(hwnd, IDC_LBL_PROFILE, L"Профиль:");
         SetText(hwnd, IDC_LBL_THREADS, L"Потоки:");
         SetText(hwnd, IDC_LBL_RANGE, L"1–128");
-        SetText(hwnd, IDC_UNBUFFERED, L"Небуферизованный ввод-вывод (/J)");
+        SetText(hwnd, IDC_UNBUFFERED, L"Небуферизованный ввод-вывод (/J) — для больших файлов, мелкие может замедлить");
         SetText(hwnd, IDC_HINT_MT,
-                L"/MT ускоряет копирование многих мелких файлов и работу по сети. Один большой файл на локальном диске быстрее не станет. 128 потоков почти никогда не нужны.");
+                L"На локальном SSD в замере быстрее всего были 8 потоков. 32 потока на том же диске копировали в несколько раз дольше. Больше потоков полезно по сети. 128 почти никогда не нужны.");
+        SetText(hwnd, IDC_DATAONLY, L"Только содержимое (/COPY:D, /NODCOPY)");
+        SetText(hwnd, IDC_HINT_DATA,
+                L"Быстрее, когда файлов много и они мелкие. Дата изменения и атрибуты исходников не сохраняются.");
+        SetText(hwnd, IDC_DETAILLOG, L"Подробный журнал в TEMP");
+        SetText(hwnd, IDC_HINT_LOG,
+                L"Даёт список каждого файла и прогресс по файлам. Без него копирование быстрее, в TEMP остаётся только короткий итог.");
         SetText(hwnd, IDC_GRP_EXTRA, L"Дополнительные параметры");
         SetText(hwnd, IDC_LBL_CONFLICT, L"При совпадении:");
         SetText(hwnd, IDC_LBL_RETRIES, L"Повторы:");
         SetText(hwnd, IDC_LBL_WAIT, L"Пауза, с:");
         SetText(hwnd, IDC_RESTARTABLE, L"Возобновляемое копирование (/Z)");
         SetText(hwnd, IDC_HINT_CANCEL,
-                L"При отмене текущий файл может остаться недописанным. /Z позволяет продолжить его при следующем запуске. Перемещение исходников не поддерживается.");
+                L"При отмене текущий файл может остаться недописанным. /Z позволяет продолжить его при следующем запуске. Точки соединения NTFS не копируются (/XJ). Перемещение исходников не поддерживается.");
         SetText(hwnd, IDC_DEFAULT, L"По умолчанию");
         SetText(hwnd, IDOK, L"ОК");
         SetText(hwnd, IDCANCEL, L"Отмена");
@@ -115,6 +123,8 @@ INT_PTR CALLBACK DlgProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM) {
             }
             settings.unbuffered = IsDlgButtonChecked(hwnd, IDC_UNBUFFERED) == BST_CHECKED;
             settings.restartable = IsDlgButtonChecked(hwnd, IDC_RESTARTABLE) == BST_CHECKED;
+            settings.dataOnly = IsDlgButtonChecked(hwnd, IDC_DATAONLY) == BST_CHECKED;
+            settings.detailLog = IsDlgButtonChecked(hwnd, IDC_DETAILLOG) == BST_CHECKED;
             SaveSettings(settings);
             EndDialog(hwnd, 1);
             return TRUE;

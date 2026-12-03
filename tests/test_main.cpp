@@ -142,10 +142,16 @@ int main() {
     CHECK(HasArg(fileArgs, L"/XN"));
     CHECK(HasArg(fileArgs, L"/XO"));
     CHECK(!HasArg(fileArgs, L"/E"));
+    CHECK(HasArg(fileArgs, L"/XJ"));
+    CHECK(HasArg(fileArgs, L"/UNILOG:C:\\temp\\u.log"));
+    CHECK(!HasArg(fileArgs, L"/COPY:D"));
+    CHECK(!HasArg(fileArgs, L"/NODCOPY"));
     CHECK(!Forbidden(fileArgs));
     settings.conflict = Conflict::Overwrite;
     settings.unbuffered = true;
     settings.restartable = true;
+    settings.dataOnly = true;
+    settings.detailLog = false;
     settings.threads = 12;
     const auto dirArgs = BuildRobocopyArgs(L"C:\\src\\Folder", L"C:\\dst\\Folder", {}, true, settings, L"C:\\temp\\u.log");
     CHECK(HasArg(dirArgs, L"/E"));
@@ -154,6 +160,10 @@ int main() {
     CHECK(HasArg(dirArgs, L"/IS"));
     CHECK(HasArg(dirArgs, L"/IT"));
     CHECK(HasArg(dirArgs, L"/MT:12"));
+    CHECK(HasArg(dirArgs, L"/COPY:D"));
+    CHECK(HasArg(dirArgs, L"/NODCOPY"));
+    CHECK(HasArg(dirArgs, L"/XJ"));
+    CHECK(!HasArg(dirArgs, L"/UNILOG:C:\\temp\\u.log"));
     CHECK(!HasArg(dirArgs, L"/XC"));
     CHECK(!Forbidden(dirArgs));
 
@@ -190,6 +200,8 @@ int main() {
     custom.retries = 4;
     custom.waitSec = 3;
     custom.restartable = true;
+    custom.dataOnly = true;
+    custom.detailLog = false;
     CHECK(SaveSettingsTo(ini, custom));
     const Settings loaded = LoadSettingsFrom(ini);
     CHECK(loaded.profile == Profile::Custom);
@@ -199,6 +211,8 @@ int main() {
     CHECK(loaded.retries == 4);
     CHECK(loaded.waitSec == 3);
     CHECK(loaded.restartable);
+    CHECK(loaded.dataOnly);
+    CHECK(!loaded.detailLog);
     WritePrivateProfileStringW(L"performance", L"threads", L"999", ini.c_str());
     CHECK(LoadSettingsFrom(ini).threads == 128);
     CHECK(SaveSettingsTo(ini, DefaultSettings()));
@@ -210,6 +224,8 @@ int main() {
     CHECK(defaults.waitSec == 1);
     CHECK(!defaults.unbuffered);
     CHECK(!defaults.restartable);
+    CHECK(!defaults.dataOnly);
+    CHECK(defaults.detailLog);
     wchar_t tempDir[MAX_PATH];
     CHECK(GetTempPathW(MAX_PATH, tempDir) > 0);
     const std::wstring defaultLog = DefaultOpLogPath();

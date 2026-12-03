@@ -1,8 +1,8 @@
 [plugininstall]
-description=Robocopy WCX 0.3
-descriptionrus=Копирование выделенных файлов и каталогов через Robocopy. Версия 0.3.
+description=Robocopy WCX 0.4
+descriptionrus=Копирование выделенных файлов и каталогов через Robocopy. Версия 0.4.
 type=wcx
 file=robocopy.wcx
 defaultdir=RobocopyWCX
 defaultextension=rbc
-version=0.3
+version=0.4

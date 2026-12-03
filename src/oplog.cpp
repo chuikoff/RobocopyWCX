@@ -50,6 +50,8 @@ bool WriteOpLog(const OpLogInfo& info) {
     body += std::to_wstring(info.settings.waitSec);
     body += L", совпадение=";
     body += ConflictLabel(info.settings.conflict);
+    body += info.settings.dataOnly ? L", только содержимое" : L", дата и атрибуты";
+    body += info.settings.detailLog ? L", подробный журнал=вкл" : L", подробный журнал=выкл";
     body += L"\r\nФайлов: ";
     body += std::to_wstring(info.files);
     body += L"\r\nОшибок: ";

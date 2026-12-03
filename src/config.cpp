@@ -160,6 +160,8 @@ Settings LoadSettingsFrom(const std::wstring& iniPath) {
     settings.retries = ClampInt(ReadInt(L"copy", L"retries", 2, iniPath.c_str()), 0, 100);
     settings.waitSec = ClampInt(ReadInt(L"copy", L"wait", 1, iniPath.c_str()), 0, 600);
     settings.restartable = ReadInt(L"copy", L"restartable", 0, iniPath.c_str()) != 0;
+    settings.dataOnly = ReadInt(L"copy", L"dataonly", 0, iniPath.c_str()) != 0;
+    settings.detailLog = ReadInt(L"copy", L"detaillog", 1, iniPath.c_str()) != 0;
     return settings;
 }
 
@@ -180,6 +182,8 @@ bool SaveSettingsTo(const std::wstring& iniPath, const Settings& incoming) {
     WriteInt(L"copy", L"retries", settings.retries, ini);
     WriteInt(L"copy", L"wait", settings.waitSec, ini);
     WriteInt(L"copy", L"restartable", settings.restartable ? 1 : 0, ini);
+    WriteInt(L"copy", L"dataonly", settings.dataOnly ? 1 : 0, ini);
+    WriteInt(L"copy", L"detaillog", settings.detailLog ? 1 : 0, ini);
     WritePrivateProfileStringW(L"general", L"robocopy", nullptr, ini);
     WritePrivateProfileStringW(L"general", L"oplog", nullptr, ini);
     WritePrivateProfileStringW(L"general", L"oplogpath", nullptr, ini);

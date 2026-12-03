@@ -1,6 +1,6 @@
 # Robocopy WCX
 
-Плагин Total Commander 0.3. По Alt+F5 копирует выделенные файлы и каталоги через Microsoft Robocopy. Архив не создаёт.
+Плагин Total Commander 0.4. По Alt+F5 копирует выделенные файлы и каталоги через Microsoft Robocopy. Архив не создаёт.
 
 Каталог назначения — путь из поля имени архива без расширения `.rbc`. Если Total Commander сам подставляет имя `pack`, плагин его отбрасывает. Перемещение исходных файлов не поддерживается.
 
@@ -8,7 +8,7 @@
 
 ## Установка
 
-Откройте `RobocopyWCX-0.3.zip` из [Releases](https://github.com/chuikoff/RobocopyWCX/releases) в Total Commander. Он предложит поставить плагин с расширением `rbc`.
+Откройте `RobocopyWCX-0.4.zip` из [Releases](https://github.com/chuikoff/RobocopyWCX/releases) в Total Commander. Он предложит поставить плагин с расширением `rbc`.
 
 ## Сборка
 

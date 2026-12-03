@@ -55,6 +55,7 @@ std::vector<std::wstring> BuildRobocopyArgs(const std::wstring& src, const std::
         for (const auto& file : files) args.push_back(file);
     }
     if (recursive) args.emplace_back(L"/E");
+    args.emplace_back(L"/XJ");
     args.push_back(L"/MT:" + std::to_wstring(ClampInt(settings.threads, 1, 128)));
     args.push_back(L"/R:" + std::to_wstring(ClampInt(settings.retries, 0, 100)));
     args.push_back(L"/W:" + std::to_wstring(ClampInt(settings.waitSec, 0, 600)));
@@ -68,7 +69,11 @@ std::vector<std::wstring> BuildRobocopyArgs(const std::wstring& src, const std::
         args.emplace_back(L"/IS");
         args.emplace_back(L"/IT");
     }
-    args.push_back(L"/UNILOG:" + unilog);
+    if (settings.dataOnly) {
+        args.emplace_back(L"/COPY:D");
+        args.emplace_back(L"/NODCOPY");
+    }
+    if (settings.detailLog && !unilog.empty()) args.push_back(L"/UNILOG:" + unilog);
     args.emplace_back(L"/BYTES");
     args.emplace_back(L"/FP");
     args.emplace_back(L"/NJH");
