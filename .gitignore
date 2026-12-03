@@ -1,0 +1,9 @@
+out/
+*.zip
+*.obj
+*.exe
+*.exp
+*.lib
+*.pdb
+*.ilk
+*.res
