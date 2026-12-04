@@ -3,6 +3,7 @@
 [Русский](#русский) · [English](#english)
 
 [![Release](https://img.shields.io/github/v/release/chuikoff/RobocopyWCX)](https://github.com/chuikoff/RobocopyWCX/releases)
+[![License: MIT](https://img.shields.io/github/license/chuikoff/RobocopyWCX)](LICENSE)
 [![Total Commander](https://img.shields.io/badge/Total%20Commander-WCX-green.svg)](https://www.ghisler.com/)
 [![Windows](https://img.shields.io/badge/Windows-x86%20%7C%20x64-lightgrey.svg)](#)
 
@@ -12,7 +13,7 @@
 
 ## Русский
 
-**Robocopy WCX** — плагин упаковщика (WCX) для [Total Commander](https://www.ghisler.com/). По Alt+F5 он копирует выделенные файлы и каталоги через Microsoft Robocopy, а архив не создаёт.
+**Robocopy WCX** — плагин упаковщика (WCX) для [Total Commander](https://www.ghisler.com/). Alt+F5 копирует выделенные файлы и каталоги через Microsoft Robocopy. Архив не создаётся.
 
 Каталог назначения — путь из поля имени архива без расширения `.rbc`. Если Total Commander сам подставляет имя `pack`, плагин его отбрасывает.
 
@@ -62,11 +63,11 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Скрипт собирает `out\x64\robocopy.wcx64`, `out\x86\robocopy.wcx`, запускает тесты и собирает установочный архив. Техническое задание лежит в [docs/TZ_Robocopy_WCX_v1.2.md](docs/TZ_Robocopy_WCX_v1.2.md).
+Скрипт собирает `out\x64\robocopy.wcx64`, `out\x86\robocopy.wcx`, запускает тесты и пакует установочный архив. Техническое задание лежит в [docs/TZ_Robocopy_WCX_v1.2.md](docs/TZ_Robocopy_WCX_v1.2.md).
 
 ### Лицензия
 
-Лицензия в репозитории пока не указана.
+MIT, текст в файле [LICENSE](LICENSE).
 
 ---
 
@@ -122,11 +123,11 @@ MSVC Build Tools 2022 for x86 and x64 are required.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The script builds `out\x64\robocopy.wcx64` and `out\x86\robocopy.wcx`, runs the tests and builds the install archive. The technical specification is in [docs/TZ_Robocopy_WCX_v1.2.md](docs/TZ_Robocopy_WCX_v1.2.md) (Russian).
+The script builds `out\x64\robocopy.wcx64` and `out\x86\robocopy.wcx`, runs the tests and packs the install archive. The technical specification is in [docs/TZ_Robocopy_WCX_v1.2.md](docs/TZ_Robocopy_WCX_v1.2.md) (Russian).
 
 ### License
 
-No license is specified in the repository yet.
+MIT, see [LICENSE](LICENSE).
 
 ---
 
