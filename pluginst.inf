@@ -3,6 +3,7 @@ description=Robocopy WCX 0.5
 descriptionrus=Копирование выделенных файлов и каталогов через Robocopy. Версия 0.5.
 type=wcx
 file=robocopy.wcx
+file64=robocopy.wcx64
 defaultdir=RobocopyWCX
 defaultextension=rbc
 version=0.5
