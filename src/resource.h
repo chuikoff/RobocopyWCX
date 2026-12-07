@@ -1,8 +1,8 @@
 #pragma once
 
 #define RBC_VERSION_MAJOR 0
-#define RBC_VERSION_MINOR 5
-#define RBC_VERSION_STR "0.5"
+#define RBC_VERSION_MINOR 6
+#define RBC_VERSION_STR "0.6"
 
 #define IDD_CONFIG 100
 

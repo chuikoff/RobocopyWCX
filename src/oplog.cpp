@@ -76,14 +76,18 @@ bool WriteOpLog(const OpLogInfo& info) {
     body += L"\r\n----\r\n";
 
     HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\RobocopyWCX.oplog");
-    const DWORD wait = mutex ? WaitForSingleObject(mutex, 10000) : WAIT_FAILED;
-    const bool locked = mutex && (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED);
+    if (!mutex) return false;
+    const DWORD wait = WaitForSingleObject(mutex, 10000);
+    if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
+        CloseHandle(mutex);
+        return false;
+    }
 
     HANDLE file = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                               OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
-        if (locked) ReleaseMutex(mutex);
-        if (mutex) CloseHandle(mutex);
+        ReleaseMutex(mutex);
+        CloseHandle(mutex);
         return false;
     }
     LARGE_INTEGER size{};
@@ -99,7 +103,7 @@ bool WriteOpLog(const OpLogInfo& info) {
         ok = WriteFile(file, body.data(), bytes, &written, nullptr) && written == bytes;
     }
     CloseHandle(file);
-    if (locked) ReleaseMutex(mutex);
-    if (mutex) CloseHandle(mutex);
+    ReleaseMutex(mutex);
+    CloseHandle(mutex);
     return ok;
 }

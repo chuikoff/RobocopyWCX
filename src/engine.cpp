@@ -440,6 +440,7 @@ int RunCopy(const CopyRequest& request) {
     int errors = 0;
     unsigned worst = 0;
     bool anyError = false;
+    bool missing = false;
     bool sawRobo = false;
     for (const auto& job : jobs) {
         if (KindOf(job.srcDir) != PathKind::Directory) {
@@ -506,14 +507,15 @@ int RunCopy(const CopyRequest& request) {
             }
             if (missed) {
                 errors += missed;
-                Notify(L"Часть файлов из выделения не найдена и не скопирована.");
-                return finish(E_EWRITE, L"файл не найден", sawRobo, worst, files, errors);
+                missing = true;
             }
         }
     }
+    if (missing) Notify(L"Часть файлов из выделения не найдена и не скопирована.");
     if (anyError) {
         Notify((L"Копирование завершилось с ошибкой. Код Robocopy: " + std::to_wstring(worst) + L" (" + DescribeRobocopyCode(worst) + L").").c_str());
         return finish(E_EWRITE, L"ошибка копирования", true, worst, files, errors);
     }
+    if (missing) return finish(E_EWRITE, L"файл не найден", sawRobo, worst, files, errors);
     return finish(0, nullptr, sawRobo, worst, files, errors);
 }

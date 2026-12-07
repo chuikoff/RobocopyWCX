@@ -305,6 +305,23 @@ int main() {
     CHECK(ReadFileBytes(missDst + L"\\keep.txt") == "keep");
     CHECK(GetFileAttributesW((missDst + L"\\gone.txt").c_str()) == INVALID_FILE_ATTRIBUTES);
 
+    const std::wstring laterSrc = root + L"\\later-src";
+    const std::wstring laterDst = root + L"\\later-dst";
+    CreateDirectoryW(laterSrc.c_str(), nullptr);
+    CreateDirectoryW((laterSrc + L"\\First").c_str(), nullptr);
+    CreateDirectoryW((laterSrc + L"\\Second").c_str(), nullptr);
+    CHECK(WriteFileBytes(laterSrc + L"\\keep.txt", "keep"));
+    CHECK(WriteFileBytes(laterSrc + L"\\First\\keep.txt", "first"));
+    CHECK(WriteFileBytes(laterSrc + L"\\Second\\next.txt", "next"));
+    auto laterList = List({L"gone.txt", L"keep.txt", L"First\\", L"First\\keep.txt", L"First\\gone.txt", L"Second\\"});
+    CHECK(pack(const_cast<WCHAR*>((laterDst + L".rbc").c_str()), nullptr, const_cast<WCHAR*>(laterSrc.c_str()), laterList.data(),
+               PK_PACK_SAVE_PATHS) == E_EWRITE);
+    CHECK(ReadFileBytes(laterDst + L"\\keep.txt") == "keep");
+    CHECK(ReadFileBytes(laterDst + L"\\First\\keep.txt") == "first");
+    CHECK(ReadFileBytes(laterDst + L"\\Second\\next.txt") == "next");
+    CHECK(GetFileAttributesW((laterDst + L"\\gone.txt").c_str()) == INVALID_FILE_ATTRIBUTES);
+    CHECK(GetFileAttributesW((laterDst + L"\\First\\gone.txt").c_str()) == INVALID_FILE_ATTRIBUTES);
+
     const std::wstring ansiSrc = root + L"\\ansi-src";
     const std::wstring ansiDst = root + L"\\ansi-dst";
     CreateDirectoryW(ansiSrc.c_str(), nullptr);
