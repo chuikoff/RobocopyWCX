@@ -161,7 +161,7 @@ Settings LoadSettingsFrom(const std::wstring& iniPath) {
     settings.waitSec = ClampInt(ReadInt(L"copy", L"wait", 1, iniPath.c_str()), 0, 600);
     settings.restartable = ReadInt(L"copy", L"restartable", 0, iniPath.c_str()) != 0;
     settings.dataOnly = ReadInt(L"copy", L"dataonly", 0, iniPath.c_str()) != 0;
-    settings.detailLog = ReadInt(L"copy", L"detaillog", 1, iniPath.c_str()) != 0;
+    settings.detailLog = ReadInt(L"copy", L"detaillog", 0, iniPath.c_str()) != 0;
     return settings;
 }
 

@@ -77,6 +77,33 @@ int main() {
     CHECK(roots[1].rel == L"file3.zip");
     CHECK(roots[2].directory);
 
+    const wchar_t similar[] = L"Folder1\\\0Folder1\\a.txt\0Folder10\\b.txt\0";
+    bool incomplete = false;
+    const auto similarEntries = ParseAddList(similar, &incomplete);
+    CHECK(!incomplete);
+    CHECK(similarEntries.size() == 3);
+    const auto similarRoots = SelectRoots(similarEntries);
+    CHECK(similarRoots.size() == 2);
+    CHECK(similarRoots[0].directory);
+    CHECK(similarRoots[1].rel == L"Folder10\\b.txt");
+
+    std::vector<wchar_t> manyNames;
+    constexpr int kMany = 100000;
+    manyNames.reserve(static_cast<size_t>(kMany) * 12);
+    for (int i = 0; i < kMany; ++i) {
+        wchar_t name[16];
+        swprintf(name, 16, L"f%05d.txt", i);
+        const size_t len = wcslen(name);
+        manyNames.insert(manyNames.end(), name, name + len);
+        manyNames.push_back(L'\0');
+    }
+    manyNames.push_back(L'\0');
+    const auto manyEntries = ParseAddList(manyNames.data(), &incomplete);
+    CHECK(!incomplete);
+    CHECK(manyEntries.size() == kMany);
+    CHECK(manyEntries.front().rel == L"f00000.txt");
+    CHECK(manyEntries.back().rel == L"f99999.txt");
+
     const std::wstring src = L"C:\\PackSrc";
     const std::wstring dst = L"C:\\PackDst";
     const auto jobs = BuildJobs(entries, src, dst, true);
@@ -135,6 +162,7 @@ int main() {
     CHECK(!IsSameOrInside(L"C:\\Data\\Folder10", L"C:\\Data\\Folder1"));
 
     Settings settings;
+    settings.detailLog = true;
     const auto fileArgs = BuildRobocopyArgs(L"C:\\src", L"C:\\dst", {L"a.txt", L"b.txt"}, false, settings, L"C:\\temp\\u.log");
     CHECK(HasArg(fileArgs, L"a.txt"));
     CHECK(HasArg(fileArgs, L"/MT:8"));
@@ -225,7 +253,7 @@ int main() {
     CHECK(!defaults.unbuffered);
     CHECK(!defaults.restartable);
     CHECK(!defaults.dataOnly);
-    CHECK(defaults.detailLog);
+    CHECK(!defaults.detailLog);
     wchar_t tempDir[MAX_PATH];
     CHECK(GetTempPathW(MAX_PATH, tempDir) > 0);
     const std::wstring defaultLog = DefaultOpLogPath();

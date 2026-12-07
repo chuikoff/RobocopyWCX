@@ -14,7 +14,7 @@ struct Settings {
     int waitSec = 1;
     bool restartable = false;
     bool dataOnly = false;
-    bool detailLog = true;
+    bool detailLog = false;
 };
 
 Settings DefaultSettings();

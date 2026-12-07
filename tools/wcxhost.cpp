@@ -295,6 +295,16 @@ int main() {
     CHECK(ReadFileBytes(moveSrc + L"\\m.txt") == "keep");
     CHECK(!IsDir(root + L"\\move-dst"));
 
+    const std::wstring missSrc = root + L"\\miss-src";
+    const std::wstring missDst = root + L"\\miss-dst";
+    CreateDirectoryW(missSrc.c_str(), nullptr);
+    CHECK(WriteFileBytes(missSrc + L"\\keep.txt", "keep"));
+    auto missList = List({L"keep.txt", L"gone.txt"});
+    CHECK(pack(const_cast<WCHAR*>((missDst + L".rbc").c_str()), nullptr, const_cast<WCHAR*>(missSrc.c_str()), missList.data(),
+               PK_PACK_SAVE_PATHS) == E_EWRITE);
+    CHECK(ReadFileBytes(missDst + L"\\keep.txt") == "keep");
+    CHECK(GetFileAttributesW((missDst + L"\\gone.txt").c_str()) == INVALID_FILE_ATTRIBUTES);
+
     const std::wstring ansiSrc = root + L"\\ansi-src";
     const std::wstring ansiDst = root + L"\\ansi-dst";
     CreateDirectoryW(ansiSrc.c_str(), nullptr);

@@ -2,7 +2,12 @@
 
 #include "paths.h"
 
+#include <unordered_map>
+#include <unordered_set>
+
 namespace {
+
+constexpr size_t kMaxAddListEntries = 50000000;
 
 std::wstring NormalizeRel(std::wstring rel) {
     ForceBackslash(rel);
@@ -18,9 +23,29 @@ std::wstring DirectoryPrefix(const Entry& entry) {
     return rel;
 }
 
-bool UnderDirectory(const Entry& entry, const std::wstring& prefix) {
-    if (prefix.empty() || (entry.directory && EqualInvariant(DirectoryPrefix(entry), prefix))) return false;
-    return StartsWithInvariant(entry.rel, prefix);
+bool NestedInSelectedDirectory(const Entry& entry, const std::unordered_set<std::wstring>& directories) {
+    std::wstring lower = LowerInvariant(entry.rel);
+    size_t end = lower.size();
+    if (entry.directory && end > 0 && lower.back() == L'\\') --end;
+    while (end > 0) {
+        const size_t slash = lower.rfind(L'\\', end - 1);
+        if (slash == std::wstring::npos) return false;
+        if (directories.find(lower.substr(0, slash + 1)) != directories.end()) return true;
+        end = slash;
+    }
+    return false;
+}
+
+size_t OwningDirectory(const std::wstring& lowerRel, const std::unordered_map<std::wstring, size_t>& directories) {
+    size_t end = lowerRel.size();
+    while (end > 0) {
+        const size_t slash = lowerRel.rfind(L'\\', end - 1);
+        if (slash == std::wstring::npos) return static_cast<size_t>(-1);
+        const auto found = directories.find(lowerRel.substr(0, slash + 1));
+        if (found != directories.end()) return found->second;
+        end = slash;
+    }
+    return static_cast<size_t>(-1);
 }
 
 std::wstring RelativePlacement(const std::wstring& relNoSlash, bool savePaths) {
@@ -30,15 +55,20 @@ std::wstring RelativePlacement(const std::wstring& relNoSlash, bool savePaths) {
 
 }  // namespace
 
-std::vector<Entry> ParseAddList(const wchar_t* addList) {
+std::vector<Entry> ParseAddList(const wchar_t* addList, bool* incomplete) {
+    if (incomplete) *incomplete = false;
     std::vector<Entry> entries;
     if (!addList) return entries;
     const wchar_t* cursor = addList;
-    size_t guard = 0;
-    while (*cursor && guard < 1000000) {
+    size_t count = 0;
+    while (*cursor) {
+        if (count >= kMaxAddListEntries) {
+            if (incomplete) *incomplete = true;
+            break;
+        }
+        ++count;
         std::wstring rel = NormalizeRel(cursor);
         const size_t len = wcslen(cursor);
-        guard += len + 1;
         cursor += len + 1;
         if (rel.empty() || rel == L"." || rel == L"..") continue;
         Entry entry;
@@ -65,23 +95,16 @@ void MarkDirectories(std::vector<Entry>& entries, const std::wstring& srcRoot) {
 }
 
 std::vector<Entry> SelectRoots(const std::vector<Entry>& entries) {
-    std::vector<std::wstring> dirPrefixes;
-    dirPrefixes.reserve(entries.size());
+    std::unordered_set<std::wstring> directories;
+    directories.reserve(entries.size());
     for (const auto& entry : entries) {
-        if (entry.directory) dirPrefixes.push_back(DirectoryPrefix(entry));
+        if (!entry.directory) continue;
+        const std::wstring prefix = DirectoryPrefix(entry);
+        if (!prefix.empty()) directories.insert(LowerInvariant(prefix));
     }
     std::vector<Entry> roots;
     for (const auto& entry : entries) {
-        bool nested = false;
-        for (const auto& prefix : dirPrefixes) {
-            if (prefix.empty()) continue;
-            if (entry.directory && EqualInvariant(DirectoryPrefix(entry), prefix)) continue;
-            if (StartsWithInvariant(entry.rel, prefix)) {
-                nested = true;
-                break;
-            }
-        }
-        if (!nested) roots.push_back(entry);
+        if (!NestedInSelectedDirectory(entry, directories)) roots.push_back(entry);
     }
     return roots;
 }
@@ -90,8 +113,9 @@ std::vector<CopyJob> BuildJobs(const std::vector<Entry>& entries, const std::wst
                                const std::wstring& destRoot, bool savePaths) {
     const auto roots = SelectRoots(entries);
     std::vector<CopyJob> fileJobs;
-    std::vector<std::wstring> fileKeys;
+    std::unordered_map<std::wstring, size_t> fileGroup;
     std::vector<CopyJob> dirJobs;
+    std::unordered_map<std::wstring, size_t> dirGroup;
     struct Step {
         bool directory;
         size_t index;
@@ -107,12 +131,8 @@ std::vector<CopyJob> BuildJobs(const std::vector<Entry>& entries, const std::wst
             job.srcDir = full;
             job.dstDir = FullPath(JoinPath(destRoot, RelativePlacement(rel, savePaths && !absolute)));
             job.recursive = true;
-            const std::wstring prefix = DirectoryPrefix(root);
-            for (const auto& entry : entries) {
-                if (entry.directory || !UnderDirectory(entry, prefix)) continue;
-                const std::wstring fileRel = StripTrailingSlashes(entry.rel);
-                job.planned.push_back(IsAbsolutePath(fileRel) ? FullPath(fileRel) : FullPath(JoinPath(srcRoot, fileRel)));
-            }
+            const std::wstring prefix = LowerInvariant(DirectoryPrefix(root));
+            if (!prefix.empty()) dirGroup.emplace(prefix, dirJobs.size());
             steps.push_back({true, dirJobs.size()});
             dirJobs.push_back(std::move(job));
             continue;
@@ -120,26 +140,29 @@ std::vector<CopyJob> BuildJobs(const std::vector<Entry>& entries, const std::wst
 
         const std::wstring parent = ParentPath(full);
         const std::wstring key = Canon(parent);
-        size_t group = fileKeys.size();
-        for (size_t i = 0; i < fileKeys.size(); ++i) {
-            if (fileKeys[i] == key) {
-                group = i;
-                break;
-            }
-        }
-        if (group == fileKeys.size()) {
+        const auto found = fileGroup.find(key);
+        size_t group = found == fileGroup.end() ? fileJobs.size() : found->second;
+        if (found == fileGroup.end()) {
             CopyJob job;
             job.srcDir = parent;
             const std::wstring parentRel = absolute ? std::wstring() : ParentPath(rel);
             const std::wstring placed = (savePaths && !absolute) ? parentRel : std::wstring();
             job.dstDir = placed.empty() ? FullPath(destRoot) : FullPath(JoinPath(destRoot, placed));
             job.recursive = false;
-            steps.push_back({false, fileJobs.size()});
-            fileKeys.push_back(key);
+            fileGroup.emplace(key, group);
+            steps.push_back({false, group});
             fileJobs.push_back(std::move(job));
         }
         fileJobs[group].names.push_back(BaseName(rel));
         fileJobs[group].planned.push_back(full);
+    }
+
+    for (const auto& entry : entries) {
+        if (entry.directory) continue;
+        const size_t owner = OwningDirectory(LowerInvariant(entry.rel), dirGroup);
+        if (owner == static_cast<size_t>(-1)) continue;
+        const std::wstring fileRel = StripTrailingSlashes(entry.rel);
+        dirJobs[owner].planned.push_back(IsAbsolutePath(fileRel) ? FullPath(fileRel) : FullPath(JoinPath(srcRoot, fileRel)));
     }
 
     std::vector<CopyJob> jobs;

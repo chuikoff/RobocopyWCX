@@ -178,9 +178,9 @@ std::wstring TempLogPath() {
     const LONG number = InterlockedIncrement(&sequence);
     SYSTEMTIME now{};
     GetLocalTime(&now);
-    wchar_t name[64];
-    swprintf(name, 64, L"robocopy-%04u%02u%02u-%02u%02u%02u-%ld.log", now.wYear, now.wMonth, now.wDay, now.wHour,
-             now.wMinute, now.wSecond, number);
+    wchar_t name[80];
+    swprintf(name, 80, L"robocopy-%04u%02u%02u-%02u%02u%02u-%lu-%ld.log", now.wYear, now.wMonth, now.wDay, now.wHour,
+             now.wMinute, now.wSecond, GetCurrentProcessId(), number);
     return JoinPath(LogDirectory(), name);
 }
 
@@ -407,7 +407,12 @@ int RunCopy(const CopyRequest& request) {
         return finish(E_EOPEN, L"недоступен источник", false, 0, 0, 0);
     }
 
-    auto entries = ParseAddList(request.addList);
+    bool incomplete = false;
+    auto entries = ParseAddList(request.addList, &incomplete);
+    if (incomplete) {
+        Notify(L"Список файлов слишком велик. Копирование не выполнено.");
+        return finish(E_TOO_MANY_FILES, L"слишком много файлов", false, 0, 0, 0);
+    }
     MarkDirectories(entries, log.source);
     const bool savePaths = (request.flags & PK_PACK_SAVE_PATHS) != 0;
     const auto jobs = BuildJobs(entries, log.source, log.destination, savePaths);
@@ -485,14 +490,24 @@ int RunCopy(const CopyRequest& request) {
             }
         }
         if (!jobFailed) {
+            int missed = 0;
             for (const auto& planned : job.planned) {
                 if (!reported.insert(Canon(planned)).second) continue;
                 bool known = false;
                 const unsigned long long size = FileSizeOf(planned, &known);
+                if (!known) {
+                    ++missed;
+                    continue;
+                }
                 ++files;
                 if (!ReportChunks(request, FullPath(planned).c_str(), size)) {
                     return finish(E_EABORTED, L"отмена", sawRobo, worst, files, errors);
                 }
+            }
+            if (missed) {
+                errors += missed;
+                Notify(L"Часть файлов из выделения не найдена и не скопирована.");
+                return finish(E_EWRITE, L"файл не найден", sawRobo, worst, files, errors);
             }
         }
     }
