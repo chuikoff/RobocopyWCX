@@ -56,9 +56,9 @@ INT_PTR CALLBACK DlgProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM) {
         SetText(hwnd, IDC_DATAONLY, L"Только содержимое (/COPY:D, /NODCOPY)");
         SetText(hwnd, IDC_HINT_DATA,
                 L"Быстрее, когда файлов много и они мелкие. Дата изменения и атрибуты исходников не сохраняются.");
-        SetText(hwnd, IDC_DETAILLOG, L"Подробный журнал в TEMP");
+        SetText(hwnd, IDC_DETAILLOG, L"Хранить подробный журнал в TEMP");
         SetText(hwnd, IDC_HINT_LOG,
-                L"Даёт список каждого файла и прогресс по файлам. Без него копирование быстрее, в TEMP остаётся только короткий итог.");
+                L"Прогресс по файлам есть и без флажка. Флажок только оставляет список в TEMP и немного замедляет копирование множества мелких файлов.");
         SetText(hwnd, IDC_GRP_EXTRA, L"Дополнительные параметры");
         SetText(hwnd, IDC_LBL_CONFLICT, L"При совпадении:");
         SetText(hwnd, IDC_LBL_RETRIES, L"Повторы:");

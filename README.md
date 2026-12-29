@@ -20,7 +20,7 @@
 ### Возможности
 
 - Копирование выделенных файлов и каталогов через `Robocopy.exe`, который есть в Windows.
-- Краткий итог каждой операции дописывается в `%TEMP%\RobocopyWCX\robocopywcx.log`. Подробный список файлов по умолчанию выключен: его включает настройка «Подробный журнал в TEMP», и тогда рядом появляется `robocopy-*.log`.
+- Краткий итог каждой операции дописывается в `%TEMP%\RobocopyWCX\robocopywcx.log`. Число файлов в итоге — это состав копирования (существующие имена или обход каталога без точек соединения), а не строки журнала Robocopy. Результат операции — код выхода Robocopy. Прогресс по файлам идёт по журналу, в том числе для файлов внутри каталога, которых не было в списке Total Commander. Настройка «Хранить подробный журнал в TEMP» только оставляет этот список (`robocopy-*.log`); по умолчанию он удаляется.
 - Точки соединения NTFS пропускаются.
 
 ### Требования
@@ -46,7 +46,7 @@
 
 - профиль потоков (последовательный, сбалансированный, быстрый, максимальный, пользовательский) и число потоков 1–128. Подсказка из релиза 0.4: на локальном SSD быстрее всего были 8 потоков;
 - переключатель `/J` (небуферизованный ввод-вывод) и `/Z` (возобновляемый режим);
-- «Только содержимое» и выключатель подробного журнала (по умолчанию выключен);
+- «Только содержимое» и флажок «Хранить подробный журнал в TEMP» (по умолчанию выключен, на прогресс не влияет);
 - поведение при совпадении файлов: пропускать существующие, перезаписывать всё или как у Robocopy по умолчанию;
 - число повторов и пауза между ними.
 
@@ -80,7 +80,7 @@ The destination folder is the path from the archive name field without the `.rbc
 ### Features
 
 - Copies the selection with `Robocopy.exe` that ships with Windows.
-- Each operation appends a short summary to `%TEMP%\RobocopyWCX\robocopywcx.log`. The per-file log is off unless enabled in settings, which then writes `robocopy-*.log` beside it.
+- Each operation appends a short summary to `%TEMP%\RobocopyWCX\robocopywcx.log`. The file count is the copy set (existing names, or a directory walk that skips junction points), not lines from the Robocopy log. The operation result is the Robocopy exit code. Per-file progress follows the log, including files inside a selected folder that Total Commander did not list. "Keep the detailed log in TEMP" only retains that list (`robocopy-*.log`); by default it is deleted.
 - NTFS junction points are skipped.
 
 ### Requirements
@@ -106,7 +106,7 @@ In the plugin settings dialog:
 
 - thread profile (sequential, balanced, fast, max, custom) and 1–128 threads. Hint from release 0.4: 8 threads were fastest on a local SSD;
 - `/J` (unbuffered I/O) and `/Z` (restartable mode) switches;
-- "data only" and a verbose log switch (off by default);
+- "data only" and "Keep the detailed log in TEMP" (off by default; progress does not depend on it);
 - conflict handling: skip existing, overwrite all, or Robocopy default;
 - retry count and wait between retries.
 

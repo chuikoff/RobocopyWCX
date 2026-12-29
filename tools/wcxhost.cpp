@@ -163,6 +163,7 @@ int main() {
     WritePrivateProfileStringW(L"copy", L"conflict", L"skip", ini.c_str());
     WritePrivateProfileStringW(L"copy", L"retries", L"0", ini.c_str());
     WritePrivateProfileStringW(L"copy", L"wait", L"0", ini.c_str());
+    WritePrivateProfileStringW(L"copy", L"detaillog", L"0", ini.c_str());
     WritePrivateProfileStringW(L"general", L"oplog", L"0", ini.c_str());
     setProgress(nullptr, OnProgress);
 
@@ -197,6 +198,26 @@ int main() {
     CHECK(GetFileAttributesW((dst + L"\\Folder2").c_str()) == INVALID_FILE_ATTRIBUTES);
     CHECK(g_named.load() > 0);
     CHECK(g_bytes.load() == 3 + 3 + 5 + 3 + 3);
+
+    const std::wstring dirSrc = root + L"\\dir-only-src";
+    const std::wstring dirDst = root + L"\\dir-only-dst";
+    CreateDirectoryW(dirSrc.c_str(), nullptr);
+    CreateDirectoryW((dirSrc + L"\\Tree").c_str(), nullptr);
+    CreateDirectoryW((dirSrc + L"\\Tree\\nested").c_str(), nullptr);
+    CreateDirectoryW((dirSrc + L"\\Tree\\empty").c_str(), nullptr);
+    CHECK(WriteFileBytes(dirSrc + L"\\Tree\\a.txt", "one"));
+    CHECK(WriteFileBytes(dirSrc + L"\\Tree\\nested\\b.txt", "hello"));
+    CHECK(WriteFileBytes(dirSrc + L"\\neighbor.txt", "no"));
+    g_bytes = 0;
+    g_named = 0;
+    auto onlyDir = List({L"Tree\\"});
+    CHECK(pack(const_cast<WCHAR*>((dirDst + L".rbc").c_str()), nullptr, const_cast<WCHAR*>(dirSrc.c_str()), onlyDir.data(), PK_PACK_SAVE_PATHS) == 0);
+    CHECK(ReadFileBytes(dirDst + L"\\Tree\\a.txt") == "one");
+    CHECK(ReadFileBytes(dirDst + L"\\Tree\\nested\\b.txt") == "hello");
+    CHECK(IsDir(dirDst + L"\\Tree\\empty"));
+    CHECK(GetFileAttributesW((dirDst + L"\\neighbor.txt").c_str()) == INVALID_FILE_ATTRIBUTES);
+    CHECK(g_named.load() >= 2);
+    CHECK(g_bytes.load() == 3 + 5);
 
     const std::wstring sameSrc = root + L"\\same-src";
     const std::wstring sameDst = root + L"\\same-dst";

@@ -73,7 +73,7 @@ std::vector<std::wstring> BuildRobocopyArgs(const std::wstring& src, const std::
         args.emplace_back(L"/COPY:D");
         args.emplace_back(L"/NODCOPY");
     }
-    if (settings.detailLog && !unilog.empty()) args.push_back(L"/UNILOG:" + unilog);
+    if (!unilog.empty()) args.push_back(L"/UNILOG:" + unilog);
     args.emplace_back(L"/BYTES");
     args.emplace_back(L"/FP");
     args.emplace_back(L"/NJH");

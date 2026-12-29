@@ -55,6 +55,56 @@ std::wstring TempIni() {
     return std::wstring(temp) + L"robocopywcx-test-" + std::to_wstring(GetCurrentProcessId()) + L".ini";
 }
 
+void RemoveTree(const std::wstring& dir) {
+    WIN32_FIND_DATAW data{};
+    const HANDLE find = FindFirstFileW(JoinPath(dir, L"*").c_str(), &data);
+    if (find != INVALID_HANDLE_VALUE) {
+        do {
+            if (data.cFileName[0] == L'.' &&
+                (data.cFileName[1] == L'\0' || (data.cFileName[1] == L'.' && data.cFileName[2] == L'\0'))) {
+                continue;
+            }
+            const std::wstring child = JoinPath(dir, data.cFileName);
+            const bool isDir = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            if (isDir) {
+                if ((data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0) RemoveTree(child);
+                RemoveDirectoryW(child.c_str());
+            } else {
+                DeleteFileW(child.c_str());
+            }
+        } while (FindNextFileW(find, &data));
+        FindClose(find);
+    }
+    RemoveDirectoryW(dir.c_str());
+}
+
+bool Touch(const std::wstring& path) {
+    const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(file);
+    return true;
+}
+
+bool MakeJunction(const std::wstring& link, const std::wstring& target) {
+    std::wstring command = L"cmd.exe /c mklink /J \"" + link + L"\" \"" + target + L"\"";
+    std::vector<wchar_t> buffer(command.begin(), command.end());
+    buffer.push_back(L'\0');
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    startup.dwFlags = STARTF_USESHOWWINDOW;
+    startup.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION created{};
+    if (!CreateProcessW(nullptr, buffer.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &created)) {
+        return false;
+    }
+    WaitForSingleObject(created.hProcess, 15000);
+    DWORD code = 1;
+    GetExitCodeProcess(created.hProcess, &code);
+    CloseHandle(created.hThread);
+    CloseHandle(created.hProcess);
+    return code == 0;
+}
+
 }  // namespace
 
 int main() {
@@ -191,7 +241,7 @@ int main() {
     CHECK(HasArg(dirArgs, L"/COPY:D"));
     CHECK(HasArg(dirArgs, L"/NODCOPY"));
     CHECK(HasArg(dirArgs, L"/XJ"));
-    CHECK(!HasArg(dirArgs, L"/UNILOG:C:\\temp\\u.log"));
+    CHECK(HasArg(dirArgs, L"/UNILOG:C:\\temp\\u.log"));
     CHECK(!HasArg(dirArgs, L"/XC"));
     CHECK(!Forbidden(dirArgs));
 
@@ -264,6 +314,40 @@ int main() {
 
     const std::wstring exe = ResolveRobocopy();
     CHECK(GetFileAttributesW(exe.c_str()) != INVALID_FILE_ATTRIBUTES);
+
+    wchar_t countTemp[MAX_PATH];
+    CHECK(GetTempPathW(MAX_PATH, countTemp) > 0);
+    const std::wstring countRoot = std::wstring(countTemp) + L"rbc-count-" + std::to_wstring(GetCurrentProcessId()) + L"-src";
+    const std::wstring countOther = std::wstring(countTemp) + L"rbc-count-" + std::to_wstring(GetCurrentProcessId()) + L"-out";
+    RemoveTree(countRoot);
+    RemoveTree(countOther);
+    const std::wstring unusual = L"файл (1).txt";
+    CHECK(CreateDirectoryW(countRoot.c_str(), nullptr));
+    CHECK(CreateDirectoryW(countOther.c_str(), nullptr));
+    CHECK(CreateDirectoryW(JoinPath(countRoot, L"empty").c_str(), nullptr));
+    CHECK(CreateDirectoryW(JoinPath(countRoot, L"nested").c_str(), nullptr));
+    CHECK(Touch(JoinPath(countRoot, L"a.txt")));
+    CHECK(Touch(JoinPath(countRoot, unusual)));
+    CHECK(Touch(JoinPath(countRoot, L"nested\\b.txt")));
+    CHECK(Touch(JoinPath(countOther, L"c.txt")));
+    CHECK(MakeJunction(JoinPath(countRoot, L"link"), countOther));
+
+    CopyJob listed;
+    listed.srcDir = countRoot;
+    listed.names = {L"a.txt", unusual, L"missing.txt", L"empty"};
+    CHECK(CountCopyFiles(listed) == 2);
+
+    CopyJob tree;
+    tree.srcDir = countRoot;
+    tree.recursive = true;
+    CHECK(CountCopyFiles(tree) == 3);
+
+    CopyJob absent;
+    absent.srcDir = JoinPath(countRoot, L"no-such");
+    absent.recursive = true;
+    CHECK(CountCopyFiles(absent) == 0);
+    RemoveTree(countRoot);
+    RemoveTree(countOther);
 
     if (g_failed) {
         std::fwprintf(stderr, L"%d checks failed\n", g_failed);

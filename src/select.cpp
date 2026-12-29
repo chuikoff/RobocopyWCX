@@ -172,3 +172,43 @@ std::vector<CopyJob> BuildJobs(const std::vector<Entry>& entries, const std::wst
     }
     return jobs;
 }
+
+int CountCopyFiles(const CopyJob& job) {
+    if (!job.recursive) {
+        int count = 0;
+        for (const auto& name : job.names) {
+            if (name.empty() || name == L"." || name == L"..") continue;
+            const DWORD attr = GetFileAttributesW(ToExtended(JoinPath(job.srcDir, name)).c_str());
+            if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY)) continue;
+            ++count;
+        }
+        return count;
+    }
+
+    // /XJ: каталог с точкой повторной обработки не обходим и файлом не считаем.
+    int count = 0;
+    std::vector<std::wstring> pending;
+    pending.push_back(job.srcDir);
+    while (!pending.empty()) {
+        const std::wstring dir = std::move(pending.back());
+        pending.pop_back();
+        WIN32_FIND_DATAW data{};
+        const HANDLE find = FindFirstFileW(ToExtended(JoinPath(dir, L"*")).c_str(), &data);
+        if (find == INVALID_HANDLE_VALUE) continue;
+        do {
+            if (data.cFileName[0] == L'.' &&
+                (data.cFileName[1] == L'\0' || (data.cFileName[1] == L'.' && data.cFileName[2] == L'\0'))) {
+                continue;
+            }
+            const bool isDir = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            if (isDir) {
+                if (data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+                pending.push_back(JoinPath(dir, data.cFileName));
+            } else {
+                ++count;
+            }
+        } while (FindNextFileW(find, &data));
+        FindClose(find);
+    }
+    return count;
+}

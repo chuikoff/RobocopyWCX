@@ -14,6 +14,14 @@ namespace {
 
 constexpr int kChunk = 2147483647;
 
+struct DropLog {
+    std::wstring path;
+    bool keep = true;
+    ~DropLog() {
+        if (!keep && !path.empty()) DeleteFileW(path.c_str());
+    }
+};
+
 void Notify(const wchar_t* text) {
     if (EnvFlag(L"ROBOCOPYWCX_NOUI")) return;
     MessageBoxW(nullptr, text, L"Robocopy WCX", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
@@ -195,7 +203,7 @@ struct RunStatus {
     bool cancelled = false;
     bool failed = false;
     DWORD code = 0;
-    int files = 0;
+    int logged = 0;
 };
 
 RunStatus RunJob(const CopyRequest& request, const std::wstring& exe, const std::wstring& work, const CopyJob& job,
@@ -203,6 +211,9 @@ RunStatus RunJob(const CopyRequest& request, const std::wstring& exe, const std:
     RunStatus status;
     if (!job.recursive && names.empty()) return status;
     const std::wstring logPath = TempLogPath();
+    DropLog drop;
+    drop.path = logPath;
+    drop.keep = settings.detailLog;
     const std::wstring src = ToExtended(job.srcDir);
     const std::wstring dst = ToExtended(job.dstDir);
     const auto args = BuildRobocopyArgs(src, dst, names, job.recursive, settings, logPath);
@@ -242,13 +253,17 @@ RunStatus RunJob(const CopyRequest& request, const std::wstring& exe, const std:
     status.started = true;
 
     auto accept = [&](const LogHit& hit) -> bool {
+        if (hit.path.empty()) return true;
         const std::wstring key = Canon(hit.path);
-        const auto found = index.find(key);
-        if (found == index.end()) return true;
         if (!reported.insert(key).second) return true;
+        const auto found = index.find(key);
+        if (found == index.end()) {
+            ++status.logged;
+            return ReportChunks(request, hit.path.c_str(), hit.bytes);
+        }
         TrackedFile& item = tracked[found->second];
         item.reported = true;
-        ++status.files;
+        ++status.logged;
         return ReportChunks(request, item.display.c_str(), item.size);
     };
 
@@ -258,9 +273,9 @@ RunStatus RunJob(const CopyRequest& request, const std::wstring& exe, const std:
         for (;;) {
             bool sawFile = false;
             auto watch = [&](const LogHit& hit) {
-                const int filesBefore = status.files;
+                const int loggedBefore = status.logged;
                 const bool keep = accept(hit);
-                if (status.files != filesBefore) sawFile = true;
+                if (status.logged != loggedBefore) sawFile = true;
                 return keep;
             };
             if (!reader.Poll(logPath, watch)) {
@@ -474,7 +489,6 @@ int RunCopy(const CopyRequest& request) {
                 return finish(E_EOPEN, L"не удалось запустить Robocopy.exe", sawRobo, worst, files, errors);
             }
             sawRobo = true;
-            files += status.files;
             const DWORD code = status.code;
             if (code <= 7) {
                 if (!anyError && code > worst) worst = code;
@@ -500,11 +514,11 @@ int RunCopy(const CopyRequest& request) {
                     ++missed;
                     continue;
                 }
-                ++files;
                 if (!ReportChunks(request, FullPath(planned).c_str(), size)) {
                     return finish(E_EABORTED, L"отмена", sawRobo, worst, files, errors);
                 }
             }
+            files += CountCopyFiles(job);
             if (missed) {
                 errors += missed;
                 missing = true;

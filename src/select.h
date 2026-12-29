@@ -20,3 +20,4 @@ void MarkDirectories(std::vector<Entry>& entries, const std::wstring& srcRoot);
 std::vector<Entry> SelectRoots(const std::vector<Entry>& entries);
 std::vector<CopyJob> BuildJobs(const std::vector<Entry>& entries, const std::wstring& srcRoot,
                                const std::wstring& destRoot, bool savePaths);
+int CountCopyFiles(const CopyJob& job);
